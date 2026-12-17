@@ -53,11 +53,11 @@ public class CardRepository {
     }
 
     private void initializeCardDefinitions() {
-        allCards.put("basic-0", new Card("basic-0", "Basic Card 0", 1, 1, "Common", CardType.ATTACK, "Basic attack", 1));
-        allCards.put("basic-1", new Card("basic-1", "Basic Card 1", 1, 1, "Common", CardType.ATTACK, "Basic attack", 1));
-        allCards.put("basic-2", new Card("basic-2", "Basic Card 2", 1, 1, "Common", CardType.ATTACK, "Basic attack", 1));
-        allCards.put("basic-3", new Card("basic-3", "Basic Card 3", 1, 1, "Common", CardType.ATTACK, "Basic attack", 1));
-        allCards.put("basic-4", new Card("basic-4", "Basic Card 4", 1, 1, "Common", CardType.ATTACK, "Basic attack", 1));
+        allCards.put("basic-0", new Card("basic-0", "Basic Card 0", 50, 1, "Common", CardType.ATTACK, "Basic attack", 1));
+        allCards.put("basic-1", new Card("basic-1", "Basic Card 1", 50, 1, "Common", CardType.ATTACK, "Basic attack", 1));
+        allCards.put("basic-2", new Card("basic-2", "Basic Card 2", 50, 1, "Common", CardType.ATTACK, "Basic attack", 1));
+        allCards.put("basic-3", new Card("basic-3", "Basic Card 3", 50, 1, "Common", CardType.ATTACK, "Basic attack", 1));
+        allCards.put("basic-4", new Card("basic-4", "Basic Card 4", 50, 1, "Common", CardType.ATTACK, "Basic attack", 1));
         allCards.put("rare-0", new Card("rare-0", "Rare Card 0", 3, 3, "Rare", CardType.MAGIC, "Powerful magic", 2));
         allCards.put("rare-1", new Card("rare-1", "Rare Card 1", 3, 3, "Rare", CardType.MAGIC, "Powerful magic", 2));
         allCards.put("rare-2", new Card("rare-2", "Rare Card 2", 3, 3, "Rare", CardType.MAGIC, "Powerful magic", 2));
@@ -129,7 +129,31 @@ public class CardRepository {
             }
             
             logger.info("Card {} claimed atomically. New stock: {}", id, newStock);
-            return findById(id);
+            
+            // Create a unique copy of the card with a unique ID
+            Card template = allCards.get(id);
+            if (template == null) {
+                return Optional.empty();
+            }
+            
+            // Generate unique ID using template name + short UUID
+            // Format: basic-0-abc123, combo-1-def456, etc.
+            String uniqueSuffix = java.util.UUID.randomUUID().toString().substring(0, 6);
+            String uniqueId = id + "-" + uniqueSuffix;
+            Card uniqueCard = new Card(
+                uniqueId,
+                template.getName(),
+                template.getAttack(),
+                template.getDefense(),
+                template.getRarity(),
+                template.getCardType(),
+                template.getEffectDescription(),
+                template.getManaCost(),
+                template.getEffectParameters()
+            );
+            
+            logger.debug("Created unique card instance: {} (template: {})", uniqueId, id);
+            return Optional.of(uniqueCard);
             
         } catch (Exception e) {
             logger.error("Error claiming card {}: {}", id, e.getMessage(), e);
